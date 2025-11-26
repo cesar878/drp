@@ -1,0 +1,111 @@
+- hosts: web
+  become: true  
+  tasks:
+
+    - name: Instalar repositorio EPEL
+      ansible.builtin.shell: dnf install -y epel-release
+      register: epel_install
+      changed_when: "'Nothing to do' not in epel_install.stdout"
+
+    - name: Instalar repositorio Remi
+      ansible.builtin.shell: dnf install -y https://rpms.remirepo.net/enterprise/remi-release-8.rpm
+      args:
+        creates: /etc/yum.repos.d/remi.repo
+
+    - name: Habilitar módulo PHP 8.1 de Remi
+      ansible.builtin.shell: dnf module reset php -y && dnf module enable php:remi-8.1 -y
+      changed_when: false
+
+    - name: Instalar PHP 8.1 y extensiones necesarias
+      ansible.builtin.shell: |
+        dnf install -y php php-fpm php-mysqlnd php-gd php-xml php-mbstring \
+        php-opcache php-json php-curl php-zip php-intl php-pdo
+      register: php_install
+      changed_when: "'Nothing to do' not in php_install.stdout"
+
+    - name: Instalar unzip para extraer Drupal
+      ansible.builtin.shell: dnf install -y unzip wget
+      register: unzip_install
+      changed_when: "'Nothing to do' not in unzip_install.stdout"
+
+    - name: Descargar y extraer Drupal 10.4.7
+      ansible.builtin.unarchive:
+        #src: https://ftp.drupal.org/files/projects/drupal-10.4.7.zip
+        src: https://ftp.drupal.org/files/projects/drupal-10.4.7.tar.gz
+        dest: /usr/share/nginx/html
+        remote_src: yes
+        extra_opts: [--strip-components=1]
+
+      
+
+    - name: Configurar permisos de Drupal
+      ansible.builtin.file:
+        path: /usr/share/nginx/html
+        owner: nginx
+        group: nginx
+        recurse: yes
+
+    - name: Crear directorio de archivos de Drupal
+      ansible.builtin.file:
+        path: /usr/share/nginx/html/sites/default/files
+        state: directory
+        owner: nginx
+        group: nginx
+        mode: '0775'
+
+    - name: Copiar settings.php
+      ansible.builtin.shell: |
+        cp /usr/share/nginx/html/sites/default/default.settings.php \
+        /usr/share/nginx/html/sites/default/settings.php
+      args:
+        creates: /usr/share/nginx/html/sites/default/settings.php
+
+    - name: Configurar permisos de settings.php
+      ansible.builtin.file:
+        path: /usr/share/nginx/html/sites/default/settings.php
+        owner: nginx
+        group: nginx
+        mode: '0664'
+
+    - name: Configurar PHP-FPM para Nginx
+      ansible.builtin.lineinfile:
+        path: /etc/php-fpm.d/www.conf
+        regexp: '^user = apache'
+        line: 'user = nginx'
+
+    - name: Configurar grupo PHP-FPM para Nginx
+      ansible.builtin.lineinfile:
+        path: /etc/php-fpm.d/www.conf
+        regexp: '^group = apache'
+        line: 'group = nginx'
+
+    - name: Habilitar y arrancar PHP-FPM
+      ansible.builtin.service:
+        name: php-fpm
+        state: started
+        enabled: yes
+
+    - name: Reiniciar Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
+
+    - name: Verificar versión de PHP
+      ansible.builtin.command: php -v
+      register: php_version
+      changed_when: false
+
+    - name: Mostrar versión de PHP
+      ansible.builtin.debug:
+        var: php_version.stdout_lines
+
+    - name: Mostrar instrucciones de instalación
+      ansible.builtin.debug:
+        msg:
+          - "Drupal 10.4.7 instalado en /usr/share/nginx/html"
+          - "Accede a http://{{ ansible_host }} para completar la instalación"
+          - "Usa estas credenciales en el instalador web:"
+          - "  - Database host: localhost"
+          - "  - Database name: web_drupal"
+          - "  - Database user: wwwuda"
+          - "  - Database password: sopmvop1"

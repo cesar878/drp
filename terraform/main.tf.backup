@@ -1,0 +1,37 @@
+terraform {
+  required_providers {
+    virtualbox = {
+      source  = "terra-farm/virtualbox"
+      version = "0.2.2-alpha.1"
+    }
+  }
+}
+provider "virtualbox" {}
+
+resource "virtualbox_vm" "nodo" {
+  name  = "drp-web-server"
+
+  # Imagen base (box de AlmaLinux 8)
+  image = "https://dev.uazuay.edu.ec/sites/default/files/public/almalinux-8.box"
+  cpus   = 2
+  memory = "1024 mib"
+
+   # Usar NAT primero para probar
+  network_adapter {
+    type = "nat"
+  }
+
+  # Segunda interfaz host-only
+  network_adapter {
+    type           = "hostonly"
+    host_interface = "VirtualBox Host-Only Ethernet Adapter"
+  }
+
+}
+
+output "web_ip" {
+  description = "IP del servidor web"
+  value       = virtualbox_vm.nodo.network_adapter[1].ipv4_address
+}
+
+

@@ -1,0 +1,40 @@
+\terraform\backups
+box.ovf
+
+#######################################
+# 🔥 TERRAFORM
+#######################################
+
+# Archivos de estado ( ✘ NO deben subirse nunca )
+*.tfstate
+*.tfstate.*
+terraform.tfstate
+terraform.tfstate.backup
+
+# Archivos generados por Terraform
+crash.log
+override.tf
+override.tf.json
+*.tfvars                # Variables sensibles
+*.tfvars.json
+.terraform/             # Plugins, providers, cache
+
+# Plan de terraform (se genera en ejecución)
+*.plan
+.terraform.lock.hcl  # Bloqueo de versiones de providers (opcional)
+
+
+#######################################
+# 🔥 ANSIBLE
+#######################################
+
+# Cache y facts de ansible
+.fact_cache/
+*.retry
+
+# Hosts/inventarios personales
+inventory.ini
+
+# Outputs temporales
+tmp/
+logs/

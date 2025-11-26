@@ -1,0 +1,42 @@
+- hosts: web
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Instalar Python 3.11
+      ansible.builtin.raw: dnf install -y python3.11 python3.11-pip
+      changed_when: false
+
+- hosts: web      
+  become: true
+  tasks:
+
+    - name: Crear archivo de repositorio de Nginx
+      ansible.builtin.copy:
+        dest: /etc/yum.repos.d/nginx-mainline.repo
+        content: |
+          [nginx-mainline]
+          name=nginx mainline repo
+          baseurl=http://nginx.org/packages/mainline/centos/$releasever/$basearch/
+          gpgcheck=1
+          enabled=1
+          gpgkey=https://nginx.org/keys/nginx_signing.key
+
+    - name: Instalar o actualizar Nginx
+      ansible.builtin.shell: dnf install -y nginx --enablerepo=nginx-mainline
+      register: nginx_install
+      changed_when: "'Nothing to do' not in nginx_install.stdout"
+
+    - name: Habilitar y arrancar Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: yes
+
+    - name: Verificar versión de Nginx
+      ansible.builtin.command: nginx -v
+      register: nginx_version
+      changed_when: false
+
+    - name: Mostrar versión de Nginx
+      ansible.builtin.debug:
+        var: nginx_version.stderr

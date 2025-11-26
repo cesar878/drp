@@ -1,0 +1,12 @@
+---
+- name: Configuración completa del servidor web
+  import_playbook: playbooks/setup-nginx.yml
+
+- name: Configuración de base de datos
+  import_playbook: playbooks/setup-mysql.yml
+
+- name: Configuración de Drupal
+  import_playbook: playbooks/setup-drupal.yml
+
+- name: Configuración de Drupal
+  import_playbook: playbooks/restore-data.yml
