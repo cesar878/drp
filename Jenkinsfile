@@ -10,6 +10,7 @@ pipeline {
     environment {
         TERRAFORM_DIR = 'terraform'
         ANSIBLE_DIR = 'ansible'
+        PATH = "C:\\terraform;${env.PATH}"
     }
 
     stages {
