@@ -8,6 +8,7 @@ terraform apply
 ## intenta entrar antes por SSH
 ssh vagrant@10.0.2.15
 ssh vagrant@192.168.56.110 
+ssh vagrant@192.168.8.11
 
 sudo setenforce 0 
 chown nginx:nginx -R *    /usr/share/nginx/html/

@@ -48,7 +48,8 @@ override.tf.json
 *.plan
 *.plan.json
 .terraform.lock.hcl     # Bloqueo de versiones de providers (opcional)
-
+.terraform
+.almalinux-8.box
 #######################################
 #  ANSIBLE
 #######################################
