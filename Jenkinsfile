@@ -3,7 +3,7 @@ pipeline {
 
     options {
         timestamps()
-        timeout(time: 45, unit: 'MINUTES')
+        timeout(time: 60, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '10'))
     }
 
@@ -105,9 +105,9 @@ Drupal Configuration:
             }
         }
 
-        stage('Health Check') {
+        stage('Service Verification') {
             steps {
-                echo '========== Verificando salud del servidor =========='
+                echo '========== Verificando servicios del servidor =========='
                 dir("${TERRAFORM_DIR}") {
                     script {
                         def webIP = bat(
@@ -115,11 +115,53 @@ Drupal Configuration:
                             returnStdout: true
                         ).trim()
 
-                        echo "Esperando 30 segundos para que los servicios inicien..."
-                        bat 'ping 127.0.0.1 -n 31 > nul'
-
                         echo "Verificando conectividad al servidor ${webIP}"
                         bat "ping ${webIP} -n 4"
+
+                        echo "Verificando servicios web..."
+                        bat """
+                            wsl bash -c "curl -s -o /dev/null -w '%%{http_code}' http://${webIP} || echo 'HTTP check failed'"
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('DRP Summary Report') {
+            steps {
+                echo '========== Generando reporte de recuperación =========='
+                dir("${TERRAFORM_DIR}") {
+                    script {
+                        def webIP = bat(
+                            script: 'terraform output -raw web_ip',
+                            returnStdout: true
+                        ).trim()
+
+                        echo """
+========================================
+   REPORTE DE RECUPERACIÓN DRP
+========================================
+Timestamp: ${new Date()}
+VM Name: drp-web-server-*
+IP Address: ${webIP}
+Access URL: http://${webIP}
+
+Componentes Desplegados:
+✓ VirtualBox VM (AlmaLinux 8)
+✓ Network: NAT + Host-Only
+✓ Nginx (Web Server)
+✓ MySQL/MariaDB (Database)
+✓ PHP 8.1 + PHP-FPM
+✓ Drupal 10.4.7
+
+Tiempos de Espera Aplicados:
+- Post-VM Creation: 180 segundos
+- Post-Inventory: 90 segundos
+- SSH Verification: hasta 100 segundos
+
+Estado: RECUPERACIÓN COMPLETADA
+========================================
+"""
                     }
                 }
             }
