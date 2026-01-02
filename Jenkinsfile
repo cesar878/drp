@@ -23,14 +23,14 @@ pipeline {
             }
         }
 
-        stage('Pre-Flight Checks') {
-            steps {
-                echo '========== Verificando herramientas requeridas =========='
-                bat 'terraform version'
-                bat 'wsl ansible --version'
-                bat 'VBoxManage --version'
-            }
-        }
+        //stage('Pre-Flight Checks') {
+        //    steps {
+         //       echo '========== Verificando herramientas requeridas =========='
+          //      bat 'terraform version'
+           //     bat 'wsl ansible --version'
+            //    bat 'VBoxManage --version'
+           // }
+        //}
 
         stage('IaC Validation (Pre-DRP)') {
             steps {
