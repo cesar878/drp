@@ -1,8 +1,32 @@
-\terraform\backups
-box.ovf
+#######################################
+#  BOX FILES & IMAGES (Grandes archivos binarios)
+#######################################
+*.box                   # Box files de Vagrant/Terraform
+*.ovf                   # Open Virtualization Format
+*.vmdk                  # Virtual Machine Disk
+*.vdi                   # VirtualBox Disk Image
+*.vhd                   # Virtual Hard Disk
+*.qcow2                 # QEMU Copy On Write
+almalinux-8-extracted/  # Directorio de box extraído
 
 #######################################
-# 🔥 TERRAFORM
+#  BACKUPS & DATOS
+#######################################
+backup_data.tar.gz
+backups/                # Directorio de backups
+*.tar.gz
+*.zip
+*.sql
+*.dump
+
+#######################################
+#  VAGRANT
+#######################################
+.vagrant/               # Estado y metadata de Vagrant
+*.log                   # Logs de Vagrant
+
+#######################################
+#  TERRAFORM
 #######################################
 
 # Archivos de estado ( ✘ NO deben subirse nunca )
@@ -13,6 +37,7 @@ terraform.tfstate.backup
 
 # Archivos generados por Terraform
 crash.log
+crash.*.log
 override.tf
 override.tf.json
 *.tfvars                # Variables sensibles
@@ -21,11 +46,11 @@ override.tf.json
 
 # Plan de terraform (se genera en ejecución)
 *.plan
-.terraform.lock.hcl  # Bloqueo de versiones de providers (opcional)
-
+*.plan.json
+.terraform.lock.hcl     # Bloqueo de versiones de providers (opcional)
 
 #######################################
-# 🔥 ANSIBLE
+#  ANSIBLE
 #######################################
 
 # Cache y facts de ansible
@@ -34,7 +59,26 @@ override.tf.json
 
 # Hosts/inventarios personales
 inventory.ini
+ansible/inventory/inventory.ini
 
 # Outputs temporales
 tmp/
 logs/
+
+#######################################
+#  ARCHIVOS TEMPORALES Y DE SISTEMA
+#######################################
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+*.bak
+*.backup
+
+#######################################
+#  NOTAS Y ARCHIVOS PERSONALES
+#######################################
+notas.md
+TODO.md
+*.local.md
