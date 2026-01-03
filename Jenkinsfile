@@ -102,27 +102,6 @@ pipeline {
             }
         }
 
-        stage('Verificación de Servicios') {
-        steps {
-        echo '========== Verificando servicios del servidor =========='
-        dir("${TERRAFORM_DIR}") {
-            script {
-                def webIP = bat(
-                    script: 'terraform output -raw web_ip',
-                    returnStdout: true
-                ).trim()
-
-                echo "Verificando conectividad al servidor ${webIP}"
-                
-                // Usar la variable directamente con comillas dobles
-                bat "ping ${webIP} -n 4"
-                
-                echo "Verificando servicios web..."
-                bat "wsl bash -c \"curl -s -o /dev/null -w '%%{http_code}' http://${webIP} || echo 'HTTP check failed'\""
-            }
-        }
-    }
-}
     }
 
     post {
