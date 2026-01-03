@@ -86,24 +86,7 @@ stage('Pre-Flight Checks') {
                 }
             }
         }
-        stage('Pre-Flight Checks') {
-    steps {
-        echo '========== Verificando herramientas requeridas =========='
-        bat '''
-            echo Verificando Terraform...
-            terraform version
-            echo.
-            echo Verificando VirtualBox...
-            VBoxManage --version
-            echo.
-            echo Verificando acceso a VirtualBox...
-            VBoxManage list vms
-            echo.
-            echo Verificando PATH...
-            echo %PATH%
-        '''
-    }
-}
+    
 
         stage('Post-Recovery Evidence') {
             steps {
