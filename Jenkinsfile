@@ -12,6 +12,7 @@ pipeline {
         ANSIBLE_DIR = 'ansible'
         PATH = "C:\\terraform;${env.PATH}"
         VBOX_INSTALL_PATH = "C:\\Program Files\\Oracle\\VirtualBox"
+        VIRTUALBOX_WAIT_READY_TIMEOUT = "1800"
         
     }
 
@@ -49,7 +50,10 @@ pipeline {
             steps {
                 echo '========== Desplegando infraestructura de recuperación =========='
                 dir("${TERRAFORM_DIR}") {
-                    bat 'terraform apply -auto-approve tfplan'
+                     bat '''
+                        set VIRTUALBOX_WAIT_READY_TIMEOUT=1800
+                        terraform apply -auto-approve tfplan
+                     '''
                 }
             }
         }
