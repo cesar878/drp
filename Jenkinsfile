@@ -11,6 +11,8 @@ pipeline {
         TERRAFORM_DIR = 'terraform'
         ANSIBLE_DIR = 'ansible'
         PATH = "C:\\terraform;${env.PATH}"
+        VBOX_INSTALL_PATH = "C:\\Program Files\\Oracle\\VirtualBox"
+        
     }
 
     stages {
