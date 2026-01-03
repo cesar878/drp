@@ -8,5 +8,5 @@
 - name: Configuración de Drupal
   import_playbook: playbooks/setup-drupal.yml
 
-- name: Configuración de Drupal
-  import_playbook: playbooks/restore-data.yml
+#- name: Configuración de Drupal
+  # import_playbook: playbooks/restore-data.yml
