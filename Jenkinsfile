@@ -26,14 +26,24 @@ pipeline {
             }
         }
 
-        //stage('Pre-Flight Checks') {
-        //    steps {
-         //       echo '========== Verificando herramientas requeridas =========='
-          //      bat 'terraform version'
-           //     bat 'wsl ansible --version'
-            //    bat 'VBoxManage --version'
-           // }
-        //}
+stage('Pre-Flight Checks') {
+    steps {
+        echo '========== Verificando herramientas requeridas =========='
+        bat '''
+            echo Verificando Terraform...
+            terraform version
+            echo.
+            echo Verificando VirtualBox...
+            VBoxManage --version
+            echo.
+            echo Verificando acceso a VirtualBox...
+            VBoxManage list vms
+            echo.
+            echo Verificando PATH...
+            echo %PATH%
+        '''
+    }
+}
 
         stage('IaC Validation (Pre-DRP)') {
             steps {
@@ -76,6 +86,24 @@ pipeline {
                 }
             }
         }
+        stage('Pre-Flight Checks') {
+    steps {
+        echo '========== Verificando herramientas requeridas =========='
+        bat '''
+            echo Verificando Terraform...
+            terraform version
+            echo.
+            echo Verificando VirtualBox...
+            VBoxManage --version
+            echo.
+            echo Verificando acceso a VirtualBox...
+            VBoxManage list vms
+            echo.
+            echo Verificando PATH...
+            echo %PATH%
+        '''
+    }
+}
 
         stage('Post-Recovery Evidence') {
             steps {
