@@ -10,10 +10,8 @@ pipeline {
     environment {
         TERRAFORM_DIR = 'terraform'
         ANSIBLE_DIR = 'ansible'
-        PATH = "C:\\terraform;${env.PATH}"
-        VBOX_INSTALL_PATH = "C:\\Program Files\\Oracle\\VirtualBox"
-        VIRTUALBOX_WAIT_READY_TIMEOUT = "1800"
-        
+        PATH = "C:\\Program Files\\Oracle\\VirtualBox;C:\\terraform;${env.PATH}"
+        VBOX_INSTALL_PATH = "C:\\Program Files\\Oracle\\VirtualBox"    
     }
 
     stages {
@@ -30,6 +28,8 @@ stage('Pre-Flight Checks') {
     steps {
         echo '========== Verificando herramientas requeridas =========='
         bat '''
+            @echo off
+            set PATH=C:\\Program Files\\Oracle\\VirtualBox;C:\\terraform;%PATH%
             echo Verificando Terraform...
             terraform version
             echo.
@@ -39,11 +39,12 @@ stage('Pre-Flight Checks') {
             echo Verificando acceso a VirtualBox...
             VBoxManage list vms
             echo.
-            echo Verificando PATH...
+            echo Verificando PATH actualizado...
             echo %PATH%
         '''
     }
 }
+
 
         stage('IaC Validation (Pre-DRP)') {
             steps {
