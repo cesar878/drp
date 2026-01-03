@@ -16,7 +16,7 @@ pipeline {
 
     stages {
 
-        stage('Checkout DRP Repository') {
+        stage('Revisar repositorio DRP') {
             steps {
                 echo '========== Clonando repositorio DRP =========='
                 checkout scm
@@ -24,7 +24,7 @@ pipeline {
             }
         }
 
-        stage('IaC Validation (Pre-DRP)') {
+        stage('Validación IaC') {
             steps {
                 echo '========== Validando configuración de Terraform =========='
                 dir("${TERRAFORM_DIR}") {
@@ -35,7 +35,7 @@ pipeline {
             }
         }
 
-        stage('Infrastructure Recovery (Terraform Apply)') {
+        stage('Recuperación de Infraestructura') {
             steps {
                 echo '========== Desplegando infraestructura de recuperación =========='
                 dir("${TERRAFORM_DIR}") {
@@ -47,7 +47,7 @@ pipeline {
             }
         }
 
-        stage('Ansible Configuration Verification') {
+        stage('Configuración de Ansible') {
             steps {
                 echo '========== Verificando configuración de Ansible =========='
                 script {
@@ -67,7 +67,7 @@ pipeline {
         }
     
 
-        stage('Post-Recovery Evidence') {
+        stage('Evidencias') {
             steps {
                 echo '========== Recopilando evidencia post-recuperación =========='
                 dir("${TERRAFORM_DIR}") {
@@ -85,84 +85,44 @@ pipeline {
 
                         // Guardar IP como artifact
                         writeFile file: 'recovery_info.txt', text: """
-DRP Recovery Completed
-Timestamp: ${new Date()}
-Web Server IP: ${webIP}
-Access URL: http://${webIP}
+                        DRP Recovery Completed
+                        Timestamp: ${new Date()}
+                        Web Server IP: ${webIP}
+                        Access URL: http://${webIP}
 
-Drupal Configuration:
-- Database host: localhost
-- Database name: web_drupal
-- Database user: wwwuda
-- Database password: sopmvop1
-"""
+                        Drupal Configuration:
+                        - Database host: localhost
+                        - Database name: web_drupal
+                        - Database user: wwwuda
+                        - Database password: sopmvop1
+                        """
                         archiveArtifacts artifacts: 'recovery_info.txt', fingerprint: true
                     }
                 }
             }
         }
 
-        stage('Service Verification') {
-            steps {
-                echo '========== Verificando servicios del servidor =========='
-                dir("${TERRAFORM_DIR}") {
-                    script {
-                        def webIP = bat(
-                            script: 'terraform output -raw web_ip',
-                            returnStdout: true
-                        ).trim()
+        stage('Verificación de Servicios') {
+        steps {
+        echo '========== Verificando servicios del servidor =========='
+        dir("${TERRAFORM_DIR}") {
+            script {
+                def webIP = bat(
+                    script: 'terraform output -raw web_ip',
+                    returnStdout: true
+                ).trim()
 
-                        echo "Verificando conectividad al servidor ${webIP}"
-                        bat "ping ${webIP} -n 4"
-
-                        echo "Verificando servicios web..."
-                        bat """
-                            wsl bash -c "curl -s -o /dev/null -w '%%{http_code}' http://${webIP} || echo 'HTTP check failed'"
-                        """
-                    }
-                }
+                echo "Verificando conectividad al servidor ${webIP}"
+                
+                // Usar la variable directamente con comillas dobles
+                bat "ping ${webIP} -n 4"
+                
+                echo "Verificando servicios web..."
+                bat "wsl bash -c \"curl -s -o /dev/null -w '%%{http_code}' http://${webIP} || echo 'HTTP check failed'\""
             }
         }
-
-        stage('DRP Summary Report') {
-            steps {
-                echo '========== Generando reporte de recuperación =========='
-                dir("${TERRAFORM_DIR}") {
-                    script {
-                        def webIP = bat(
-                            script: 'terraform output -raw web_ip',
-                            returnStdout: true
-                        ).trim()
-
-                        echo """
-========================================
-   REPORTE DE RECUPERACIÓN DRP
-========================================
-Timestamp: ${new Date()}
-VM Name: drp-web-server-*
-IP Address: ${webIP}
-Access URL: http://${webIP}
-
-Componentes Desplegados:
-✓ VirtualBox VM (AlmaLinux 8)
-✓ Network: NAT + Host-Only
-✓ Nginx (Web Server)
-✓ MySQL/MariaDB (Database)
-✓ PHP 8.1 + PHP-FPM
-✓ Drupal 10.4.7
-
-Tiempos de Espera Aplicados:
-- Post-VM Creation: 180 segundos
-- Post-Inventory: 90 segundos
-- SSH Verification: hasta 100 segundos
-
-Estado: RECUPERACIÓN COMPLETADA
-========================================
-"""
-                    }
-                }
-            }
-        }
+    }
+}
     }
 
     post {
