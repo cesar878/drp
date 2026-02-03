@@ -1,47 +1,145 @@
 - hosts: web
-  gather_facts: false
-  become: true
+  become: true  
   tasks:
-    - name: Instalar Python 3.11
-      ansible.builtin.raw: dnf install -y python3.11 python3.11-pip
+
+    - name: Instalar repositorio EPEL
+      ansible.builtin.shell: dnf install -y epel-release
+      register: epel_install
+      changed_when: "'Nothing to do' not in epel_install.stdout"
+
+    - name: Instalar repositorio Remi
+      ansible.builtin.shell: dnf install -y https://rpms.remirepo.net/enterprise/remi-release-8.rpm
+      args:
+        creates: /etc/yum.repos.d/remi.repo
+
+    - name: Habilitar módulo PHP 8.1 de Remi
+      ansible.builtin.shell: dnf module reset php -y && dnf module enable php:remi-8.1 -y
       changed_when: false
 
-- hosts: web
-  become: true
-  tasks:
+    - name: Instalar PHP 8.1 y extensiones necesarias
+      ansible.builtin.shell: |
+        dnf install -y php php-fpm php-mysqlnd php-gd php-xml php-mbstring \
+        php-opcache php-json php-curl php-zip php-intl php-pdo
+      register: php_install
+      changed_when: "'Nothing to do' not in php_install.stdout"
 
-    - name: Deshabilitar SELinux temporalmente
-      ansible.builtin.command: setenforce 0
-      ignore_errors: yes
+    - name: Instalar unzip para extraer Drupal
+      ansible.builtin.shell: dnf install -y unzip wget
+      register: unzip_install
+      changed_when: "'Nothing to do' not in unzip_install.stdout"
 
-    - name: Crear archivo de repositorio de Nginx
-      ansible.builtin.copy:
-        dest: /etc/yum.repos.d/nginx-mainline.repo
-        content: |
-          [nginx-mainline]
-          name=nginx mainline repo
-          baseurl=http://nginx.org/packages/mainline/centos/$releasever/$basearch/
-          gpgcheck=1
-          enabled=1
-          gpgkey=https://nginx.org/keys/nginx_signing.key
+    - name: Descargar y extraer Drupal 10.4.7
+      ansible.builtin.unarchive:
+        #src: https://ftp.drupal.org/files/projects/drupal-10.4.7.zip
+        src: https://ftp.drupal.org/files/projects/drupal-10.4.7.tar.gz
+        dest: /usr/share/nginx/html
+        remote_src: yes
+        extra_opts: [--strip-components=1]
 
-    - name: Instalar o actualizar Nginx
-      ansible.builtin.shell: dnf install -y nginx --enablerepo=nginx-mainline
-      register: nginx_install
-      changed_when: "'Nothing to do' not in nginx_install.stdout"
+      
 
-    - name: Habilitar y arrancar Nginx
+    - name: Configurar permisos de Drupal
+      ansible.builtin.file:
+        path: /usr/share/nginx/html
+        owner: nginx
+        group: nginx
+        recurse: yes
+
+    - name: Crear directorio de archivos de Drupal
+      ansible.builtin.file:
+        path: /usr/share/nginx/html/sites/default/files
+        state: directory
+        owner: nginx
+        group: nginx
+        mode: '0775'
+
+    - name: Copiar settings.php
+      ansible.builtin.shell: |
+        cp /usr/share/nginx/html/sites/default/default.settings.php \
+        /usr/share/nginx/html/sites/default/settings.php
+      args:
+        creates: /usr/share/nginx/html/sites/default/settings.php
+
+    - name: Configurar permisos de settings.php
+      ansible.builtin.file:
+        path: /usr/share/nginx/html/sites/default/settings.php
+        owner: nginx
+        group: nginx
+        mode: '0664'
+
+    - name: Configurar PHP-FPM para Nginx
+      ansible.builtin.lineinfile:
+        path: /etc/php-fpm.d/www.conf
+        regexp: '^user = apache'
+        line: 'user = nginx'
+
+    - name: Configurar grupo PHP-FPM para Nginx
+      ansible.builtin.lineinfile:
+        path: /etc/php-fpm.d/www.conf
+        regexp: '^group = apache'
+        line: 'group = nginx'
+
+    - name: Habilitar y arrancar PHP-FPM
       ansible.builtin.service:
-        name: nginx
+        name: php-fpm
         state: started
         enabled: yes
 
-    - name: Verificar versión de Nginx
-      ansible.builtin.command: nginx -v
-      register: nginx_version
+    - name: Reiniciar Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
+
+    - name: Verificar versión de PHP
+      ansible.builtin.command: php -v
+      register: php_version
       changed_when: false
 
-    - name: Mostrar versión de Nginx
+    - name: Mostrar versión de PHP
       ansible.builtin.debug:
-        var: nginx_version.stderr
+        var: php_version.stdout_lines
 
+    - name: Instalar Composer
+      ansible.builtin.shell: |
+        dnf install -y git
+        wget https://getcomposer.org/installer -O composer-installer.php
+        php composer-installer.php --filename=composer --install-dir=/usr/local/bin
+        chmod +x /usr/local/bin/composer
+        /usr/local/bin/composer --version
+      args:
+        chdir: /tmp
+
+    - name: Crear symlink de Composer en /usr/bin
+      ansible.builtin.file:
+        src: /usr/local/bin/composer
+        dest: /usr/bin/composer
+        state: link
+        force: yes
+
+    - name: Ejecutar composer update en Drupal
+      ansible.builtin.shell: /usr/bin/composer update --no-interaction
+      args:
+        chdir: /usr/share/nginx/html
+      environment:
+        COMPOSER_ALLOW_SUPERUSER: '1'
+
+    - name: Instalar Drush
+      ansible.builtin.shell: |
+        composer require drush/drush
+        echo "alias drush='vendor/bin/drush'" >> ~/.bashrc
+        source ~/.bashrc
+      args:
+        chdir: /usr/share/nginx/html
+      environment:
+        COMPOSER_ALLOW_SUPERUSER: '1'
+
+    - name: Mostrar instrucciones de instalación
+      ansible.builtin.debug:
+        msg:
+          - "Drupal 10.4.7 instalado en /usr/share/nginx/html"
+          - "Accede a http://{{ ansible_host }} para completar la instalación"
+          - "Usa estas credenciales en el instalador web:"
+          - "  - Database host: localhost"
+          - "  - Database name: web_drupal"
+          - "  - Database user: wwwuda"
+          - "  - Database password: sopmvop1"
