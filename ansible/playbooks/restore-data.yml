@@ -29,13 +29,16 @@
       tags: copy_files  
 
     - name: Extraer archivos públicos
-      ansible.builtin.unarchive:
-        src: /tmp/files.tar.gz
-        dest: "{{ drupal_root }}/sites/default/"
-        remote_src: yes
+      ansible.builtin.shell: |
+        tar -xzf /tmp/files.tar.gz --strip-components=7 -C {{ drupal_root }}/sites/default/
+      tags: extract_files
+
+    - name: Ajustar permisos de archivos extraídos
+      ansible.builtin.file:
+        path: "{{ drupal_root }}/sites/default/files"
         owner: nginx
         group: nginx
-        extra_opts: [--strip-components=0]
+        recurse: yes
       tags: extract_files
 
     - name: Copiar settings.php
