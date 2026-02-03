@@ -66,7 +66,7 @@
       ansible.builtin.file:
         path: "{{ drupal_root }}/sites/default/settings.php"
         mode: '0664'
-      ignore_errors: yes
+      ignore_errors: true
       tags: apply_permissions_settings  
 
     - name: Reiniciar servicios
