@@ -104,9 +104,17 @@
         dnf install -y git
         wget https://getcomposer.org/installer -O composer-installer.php
         php composer-installer.php --filename=composer --install-dir=/usr/local/bin
+        chmod +x /usr/local/bin/composer
         /usr/local/bin/composer --version
       args:
         chdir: /tmp
+
+    - name: Crear symlink de Composer en /usr/bin
+      ansible.builtin.file:
+        src: /usr/local/bin/composer
+        dest: /usr/bin/composer
+        state: link
+        force: yes
 
     - name: Instalar Drush
       ansible.builtin.shell: |
