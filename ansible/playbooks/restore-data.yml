@@ -31,7 +31,7 @@
     - name: Extraer archivos públicos
       ansible.builtin.unarchive:
         src: /tmp/files.tar.gz
-        dest: "{{ cd  }}/sites/default/"
+        dest: "{{ drupal_root }}/sites/default/"
         remote_src: yes
         owner: nginx
         group: nginx
