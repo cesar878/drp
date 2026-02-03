@@ -45,17 +45,3 @@
       ansible.builtin.debug:
         var: nginx_version.stderr
 
-    - name: Instalar Composer
-      ansible.builtin.shell: |
-        dnf install -y git
-        wget https://getcomposer.org/installer -O composer-installer.php
-        php composer-installer.php --filename=composer --install-dir=/usr/local/bin
-        composer --version
-      args:
-        chdir: /tmp
-
-    - name: Instalar Drush
-      ansible.builtin.shell: |
-        git clone https://github.com/drush-ops/drush.git /usr/local/src/drush
-        cd /usr/local/src/drush
-        ln -s /usr/local/src/drush/drush /usr/bin/drush
