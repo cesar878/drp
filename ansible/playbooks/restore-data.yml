@@ -31,21 +31,12 @@
     - name: Extraer archivos públicos
       ansible.builtin.unarchive:
         src: /tmp/files.tar.gz
-        dest: "{{ drupal_root }}/sites/default/"
+        dest: "{{ cd  }}/sites/default/"
         remote_src: yes
         owner: nginx
         group: nginx
         extra_opts: [--strip-components=0]
       tags: extract_files
-  
-
-   # - name: Copiar directorio de configuración
-   #   ansible.builtin.synchronize:
-   #     src: "{{ backup_source }}/config/"
-   #     dest: "{{ drupal_root }}/sites/default/files/config_4A2V44W3yrxP41qionqSE-rlVOjA-MRm0cFTK6QruUQh5gSsbTNQNUHuX86RX3jdTtQWHT2kDw/"
-   #     delete: no
-   #     recursive: yes
-   #   delegate_to: localhost
 
     - name: Copiar settings.php
       ansible.builtin.copy:
@@ -77,13 +68,6 @@
         mode: '0664'
       ignore_errors: yes
       tags: apply_permissions_settings  
-
-   # - name: Limpiar caché de Drupal
-   #   ansible.builtin.command: 
-   #     cmd: drush cache:rebuild
-   #     chdir: "{{ drupal_root }}"
-   #   ignore_errors: yes
-   #   tags: rebuild_cache 
 
     - name: Reiniciar servicios
       ansible.builtin.service:
