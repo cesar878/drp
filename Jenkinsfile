@@ -18,7 +18,7 @@ pipeline {
 
         stage('Revisar repositorio DRP') {
             steps {
-                echo '========== Clonando repositorio DRP =========='
+                echo 'Clonando repositorio DRP'
                 checkout scm
                 bat 'dir'
             }
@@ -26,7 +26,7 @@ pipeline {
 
         stage('Validación IaC') {
             steps {
-                echo '========== Validando configuración de Terraform =========='
+                echo ' Validando configuración de Terraform'
                 dir("${TERRAFORM_DIR}") {
                     bat 'terraform init -input=false'
                     bat 'terraform validate'
@@ -37,7 +37,7 @@ pipeline {
 
         stage('Recuperación de Infraestructura') {
             steps {
-                echo '========== Desplegando infraestructura de recuperación =========='
+                echo 'Desplegando infraestructura de recuperación'
                 dir("${TERRAFORM_DIR}") {
                      bat '''
                         set VIRTUALBOX_WAIT_READY_TIMEOUT=1800
@@ -49,7 +49,7 @@ pipeline {
 
         stage('Configuración de Ansible') {
             steps {
-                echo '========== Verificando configuración de Ansible =========='
+                echo 'Verificando configuración de Ansible'
                 script {
                     def inventoryExists = bat(
                         script: "if exist ${ANSIBLE_DIR}\\inventory\\inventory.ini (echo true) else (echo false)",
@@ -69,19 +69,16 @@ pipeline {
 
         stage('Evidencias') {
             steps {
-                echo '========== Recopilando evidencia post-recuperación =========='
+                echo 'Recopilando evidencia post-recuperación'
                 dir("${TERRAFORM_DIR}") {
                     script {
                         def webIP = bat(
                             script: 'terraform output -raw web_ip',
                             returnStdout: true
                         ).trim()
-
-                        echo "=========================================="
                         echo "Servidor Web Recuperado Exitosamente"
                         echo "IP: ${webIP}"
                         echo "URL: http://${webIP}"
-                        echo "=========================================="
 
                         // Guardar IP como artifact
                         writeFile file: 'recovery_info.txt', text: """
@@ -106,18 +103,13 @@ pipeline {
 
     post {
         success {
-            echo '=========================================='
             echo 'DRP PIPELINE COMPLETADO EXITOSAMENTE'
             echo 'Infraestructura y servicios restaurados'
-            echo 'Revise los artifacts para detalles de recuperación'
-            echo '=========================================='
         }
         failure {
-            echo '=========================================='
             echo 'DRP PIPELINE FALLÓ'
             echo 'Se requiere intervención manual'
-            echo 'Revise los logs para identificar el problema'
-            echo '=========================================='
+            echo 'Revisar los logs para identificar el problema'
         }
         always {
             echo 'Limpiando archivos temporales...'
